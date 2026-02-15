@@ -5,46 +5,31 @@
 
 // CRITICAL: 80x160 displays need the 160x80 init variant, NOT generic REDTAB/GREENTAB.
 // Generic ST7735_REDTAB is for 128x160 and causes white/grey sputter and no proper colors.
-// #define ST7735_GREENTAB160x80   // (BGR, 26 offset) - try if REDTAB shows nothing
-#define ST7735_REDTAB160x80   // (24 pixel offset) - try this if backlight on but no image
+// #define ST7735_GREENTAB160x80   // (BGR, 26 offset) - wrong colors / crash on sides for some panels
+#define ST7735_REDTAB160x80   // (24 offset, RGB) - correct colors; if sides are bad try rotation 0 or 2
 
 #define TFT_WIDTH  80
 #define TFT_HEIGHT 160
 
 // ===== SPI Pins (ESP32-S3) =====
-// Select pinout in PlatformIO via build flags:
-// - env:esp32s3_pinA -> -D PINOUT_A
-// - env:esp32s3_pinB -> -D PINOUT_B
-// - env:esp32s3_pinC -> -D PINOUT_C  (right header, in-order: GND,VCC,SCL,SDA,RES,DC,CS,BLK)
-//
-// If you didn't set a pinout flag, PINOUT_A is used.
-#if defined(PINOUT_B)
+// - esp32s3_linear_dual -> PINOUT_LINEAR + DUAL_DISPLAY (J1 pins 9-14)
+// - esp32s3_pinB_safe  -> PINOUT_B + DISABLE_CS + DISABLE_RST
+#if defined(PINOUT_LINEAR)
   #define USE_HSPI_PORT
-  // Pinout B: ESP32-S3 DevKitC-1 (see https://randomnerdtutorials.com/esp32-s3-devkitc-pinout-guide/)
-  // HSPI default: CLK=12, MOSI=11, CS=10. DC=9, RST=13. Dual: CS2=8. Wire by GPIO label on board.
+  // Linear dual: J1 pins 9-14 = GPIO 9,10,11,12,13,14. SCL,SDA,RES,DC,CS1,CS2. 3V3=J1-1, GND=J1-22.
+  #define TFT_SCLK 9
+  #define TFT_MOSI 10
+  #define TFT_RST_PIN 11
+  #define TFT_DC   12
+  #define TFT_CS_PIN 13
+#else
+  // Pin B (pinB_safe): CLK=12, MOSI=11, CS=10, DC=9, RST=13.
+  #define USE_HSPI_PORT
   #define TFT_SCLK 12
   #define TFT_MOSI 11
   #define TFT_CS_PIN 10
   #define TFT_DC   9
   #define TFT_RST_PIN 13
-#elif defined(PINOUT_C)
-  // Pinout C: right header (SCL,SDA,RES,DC,CS = 42,41,40,39,38). BLK = 37.
-  // USE_HSPI_PORT = use SPI3 so JTAG pins 39-42 work (FSPI can glitch on these).
-  #define USE_HSPI_PORT
-  #define TFT_MOSI 41
-  #define TFT_SCLK 42
-  #define TFT_DC   39
-  #define TFT_CS_PIN   38
-  #define TFT_RST_PIN  40
-  #define TFT_BL   37
-  #define TFT_BACKLIGHT_ON HIGH
-#else
-  // Pinout A (common devkit wiring)
-  #define TFT_MOSI 5
-  #define TFT_SCLK 4
-  #define TFT_DC   7
-  #define TFT_CS_PIN   15
-  #define TFT_RST_PIN  6
 #endif
 
 // Optional hardening:
@@ -65,11 +50,7 @@
 
 // ===== SPI Speed =====
 // Use 1MHz for reliability (4MHz if display is stable).
-#if defined(PINOUT_C) || defined(PINOUT_B)
-  #define SPI_FREQUENCY  1000000
-#else
-  #define SPI_FREQUENCY  4000000
-#endif
+#define SPI_FREQUENCY  1000000
 // #define SPI_FREQUENCY  8000000
 // #define SPI_FREQUENCY  16000000
 
